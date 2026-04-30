@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VESTE — Your Smart Wardrobe</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e0e;--bg2:#161616;--bg3:#1e1e1e;--bg4:#252525;
+  --gold:#c9a84c;--gold2:#e8c870;--gold3:#f5dfa0;
+  --text:#f0ead8;--text2:#a89f8c;--text3:#6b6257;
+  --border:#2a2520;--border2:#3a342e;
+  --radius:10px;--radius-lg:16px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* LAYOUT */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:240px;min-width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0}
+.main{flex:1;overflow-y:auto;background:var(--bg)}
+
+/* LOGO */
+.logo{padding:28px 24px 20px;border-bottom:1px solid var(--border)}
+.logo h1{font-family:'Playfair Display',serif;font-size:22px;letter-spacing:2px;color:var(--text)}
+.logo h1 span{color:var(--gold)}
+
+/* PROFILE CARD */
+.profile-card{margin:16px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:14px}
+.profile-title{font-size:10px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:10px}
+.profile-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--text2)}
+.swatch{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1px solid var(--border2)}
+
+/* NAV */
+.nav{padding:16px 0;flex:1}
+.nav-section{font-size:10px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;padding:0 24px 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 24px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .2s;border-left:3px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--gold);background:var(--bg3);border-left-color:var(--gold)}
+.nav-item .icon{font-size:16px}
+.nav-item .badge{margin-left:auto;background:var(--bg4);color:var(--text3);font-size:11px;padding:2px 7px;border-radius:20px}
+.nav-item.active .badge{background:rgba(201,168,76,.15);color:var(--gold)}
+
+/* CAT NAV */
+.cat-nav{padding:0 12px 16px}
+.cat-btn{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-size:12px;color:var(--text3);border-radius:var(--radius);transition:all .2s;width:100%}
+.cat-btn:hover{background:var(--bg3);color:var(--text2)}
+.cat-btn.active{background:var(--bg3);color:var(--gold)}
+
+/* ADD ITEM BTN */
+.add-btn{margin:12px 16px 20px;background:var(--gold);color:#1a1408;border:none;padding:12px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;width:calc(100% - 32px);letter-spacing:.5px;transition:all .2s;font-family:'DM Sans',sans-serif}
+.add-btn:hover{background:var(--gold2)}
+
+/* PAGE HEADER */
+.page-header{padding:32px 36px 20px;border-bottom:1px solid var(--border)}
+.page-header h2{font-family:'Playfair Display',serif;font-size:28px;font-weight:400;color:var(--text)}
+.page-header p{font-size:13px;color:var(--text3);margin-top:4px}
+
+/* PAGE TABS */
+.page-tabs{display:flex;gap:4px;padding:8px 36px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.tab-btn{padding:8px 20px;border-radius:var(--radius);font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .2s}
+.tab-btn:hover{background:var(--bg3);color:var(--text)}
+.tab-btn.active{background:var(--gold);color:#1a1408;font-weight:500}
+
+/* GRID */
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;padding:28px 36px}
+.item-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:all .25s;position:relative}
+.item-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.item-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.item-img{width:100%;height:160px;object-fit:cover;display:block;background:var(--bg3)}
+.item-img-placeholder{width:100%;height:160px;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--bg3)}
+.item-info{padding:12px}
+.item-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;line-height:1.3}
+.item-meta{font-size:11px;color:var(--text3)}
+.item-color-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle;border:1px solid rgba(255,255,255,.1)}
+.item-actions{position:absolute;top:8px;right:8px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
+.item-card:hover .item-actions{opacity:1}
+.icon-btn{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;backdrop-filter:blur(4px)}
+.del-btn{background:rgba(180,30,30,.8);color:#fff}
+.sel-btn{background:rgba(201,168,76,.8);color:#1a1408}
+.check-badge{position:absolute;top:8px;left:8px;background:var(--gold);color:#1a1408;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:460px;max-height:90vh;overflow-y:auto}
+.modal-header{padding:24px 24px 0;display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-family:'Playfair Display',serif;font-size:20px;color:var(--gold)}
+.close-btn{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:4px}
+.close-btn:hover{color:var(--text)}
+.modal-body{padding:20px 24px 24px}
+.form-group{margin-bottom:16px}
+.form-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;display:block}
+.form-input,.form-select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 12px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border .2s}
+.form-input:focus,.form-select:focus{border-color:var(--gold)}
+.form-select option{background:var(--bg3)}
+
+/* COLOR PICKER */
+.color-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.color-swatch{width:28px;height:28px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all .15s;flex-shrink:0}
+.color-swatch:hover{transform:scale(1.1)}
+.color-swatch.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.color-group-label{font-size:10px;letter-spacing:1px;color:var(--text3);text-transform:uppercase;width:100%;margin-top:6px;margin-bottom:2px}
+
+/* PHOTO UPLOAD */
+.photo-upload{border:1px dashed var(--border2);border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer;transition:all .2s;margin-top:6px}
+.photo-upload:hover{border-color:var(--gold);background:rgba(201,168,76,.05)}
+.photo-upload p{font-size:12px;color:var(--text3)}
+.photo-preview{width:100%;height:120px;object-fit:cover;border-radius:var(--radius);display:block;margin-top:8px}
+.modal-actions{display:flex;gap:10px;padding-top:8px}
+.btn-primary{flex:1;background:var(--gold);color:#1a1408;border:none;padding:12px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn-primary:hover{background:var(--gold2)}
+.btn-secondary{flex:1;background:transparent;color:var(--text2);border:1px solid var(--border2);padding:12px;border-radius:var(--radius);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn-secondary:hover{border-color:var(--text3);color:var(--text)}
+
+/* OUTFIT BUILDER */
+.builder-layout{display:grid;grid-template-columns:1fr 340px;gap:0;height:calc(100vh - 61px);overflow:hidden}
+.builder-left{overflow-y:auto;padding:28px 28px 28px 36px}
+.builder-right{background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;padding:24px}
+.builder-section{margin-bottom:28px}
+.section-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.mini-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all .2s}
+.mini-card:hover{border-color:var(--border2)}
+.mini-card.selected{border-color:var(--gold)}
+.mini-img{width:100%;height:100px;object-fit:cover;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:28px}
+.mini-info{padding:8px}
+.mini-name{font-size:11px;color:var(--text);line-height:1.3}
+.mini-meta{font-size:10px;color:var(--text3)}
+
+/* OUTFIT PANEL */
+.outfit-panel h3{font-family:'Playfair Display',serif;font-size:18px;color:var(--text);margin-bottom:16px}
+.outfit-slot{border:1px dashed var(--border2);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;transition:all .2s}
+.outfit-slot.filled{border-style:solid;border-color:var(--border2)}
+.slot-icon{font-size:18px;width:24px;text-align:center}
+.slot-info{flex:1}
+.slot-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+.slot-value{font-size:12px;color:var(--text)}
+.slot-remove{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px}
+.slot-remove:hover{color:#e05555}
+.outfit-name-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 12px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;margin-bottom:12px;outline:none}
+.outfit-name-input:focus{border-color:var(--gold)}
+
+/* SETS LIST */
+.set-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:12px;overflow:hidden}
+.set-header{padding:14px 16px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.set-header:hover{background:var(--bg3)}
+.set-name{font-size:14px;font-weight:500;color:var(--text);flex:1}
+.set-tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--bg4);color:var(--text3)}
+.set-body{padding:0 16px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.set-item-thumb{text-align:center}
+.set-item-img{width:100%;height:64px;object-fit:cover;border-radius:6px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px}
+.set-item-label{font-size:10px;color:var(--text3);margin-top:4px;line-height:1.2}
+.set-actions{padding:0 16px 14px;display:flex;gap:8px}
+.set-del{font-size:12px;color:#e05555;cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;padding:0}
+
+/* COLOR ADVISOR */
+.advisor-layout{padding:28px 36px}
+.advisor-intro{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:28px}
+.advisor-intro h3{font-family:'Playfair Display',serif;color:var(--gold);margin-bottom:8px}
+.profile-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2)}
+
+/* COLOR RULES */
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:28px}
+.rule-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px}
+.rule-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px}
+.rule-desc{font-size:12px;color:var(--text3);line-height:1.5;margin-bottom:12px}
+.color-palette{display:flex;gap:6px;flex-wrap:wrap}
+.palette-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.palette-dot{width:18px;height:18px;border-radius:4px;flex-shrink:0}
+
+/* SUGGESTIONS */
+.suggestion-section h3{font-family:'Playfair Display',serif;font-size:22px;color:var(--text);margin-bottom:6px}
+.suggestion-section p{font-size:13px;color:var(--text3);margin-bottom:20px}
+.suggestion-controls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-btn{padding:8px 16px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .2s}
+.filter-btn:hover{border-color:var(--text3)}
+.filter-btn.active{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:500}
+.suggestion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.suggestion-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;transition:all .2s}
+.suggestion-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.suggestion-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.suggestion-combo{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.combo-item{display:flex;align-items:center;gap:5px;background:var(--bg3);border-radius:6px;padding:5px 8px}
+.combo-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.1)}
+.combo-name{font-size:11px;color:var(--text2)}
+.combo-type{font-size:10px;color:var(--text3)}
+.suggestion-note{font-size:11px;color:var(--text3);line-height:1.5;border-top:1px solid var(--border);padding-top:10px;margin-top:2px}
+.harmony-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:3px 8px;border-radius:20px;margin-bottom:8px}
+.harmony-analogous{background:rgba(201,168,76,.12);color:var(--gold)}
+.harmony-contrast{background:rgba(70,130,180,.12);color:#7ab4e0}
+.harmony-neutral{background:rgba(150,140,120,.12);color:var(--text2)}
+.harmony-earth{background:rgba(139,90,60,.12);color:#c4906a}
+.harmony-monochrome{background:rgba(120,120,120,.12);color:#aaa}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .big-icon{font-size:48px;margin-bottom:16px;opacity:.4}
+.empty-state h3{font-size:16px;color:var(--text2);margin-bottom:6px}
+.empty-state p{font-size:13px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--gold);border-radius:var(--radius);padding:12px 18px;font-size:13px;color:var(--text);z-index:200;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.no-sets{font-size:13px;color:var(--text3);text-align:center;padding:30px}
+.count-badge{background:rgba(201,168,76,.15);color:var(--gold);font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo"><h1>VESTE <span>AI</span></h1></div>
+    <div class="profile-card">
+      <div class="profile-title">Your Profile</div>
+      <div class="profile-row"><div class="swatch" style="background:#c8956c"></div>Warm medium-olive skin</div>
+      <div class="profile-row"><div class="swatch" style="background:#2c1a0e"></div>Dark brown/black hair</div>
+      <div class="profile-row"><div class="swatch" style="background:#5c3317"></div>Dark brown eyes</div>
+      <div class="profile-row"><div class="swatch" style="background:#d4a574"></div>High-contrast, warm tones</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Pages</div>
+      <div class="nav-item" id="nav-wardrobe" onclick="switchPage('wardrobe')">
+        <span class="icon">👔</span> Wardrobe <span class="badge" id="badge-wardrobe">0</span>
+      </div>
+      <div class="nav-item" id="nav-builder" onclick="switchPage('builder')">
+        <span class="icon">✨</span> Outfit Builder <span class="badge" id="badge-builder">0</span>
+      </div>
+      <div class="nav-item" id="nav-advisor" onclick="switchPage('advisor')">
+        <span class="icon">🎨</span> Color Advisor
+      </div>
+    </nav>
+    <div id="sidebar-cats" class="cat-nav"></div>
+    <button class="add-btn" onclick="openAddModal()">+ ADD ITEM</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main-content"></main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="handleOverlayClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="modal-title">Add to Wardrobe</h3>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="item-category">
+          <option value="Shirt">Shirt</option>
+          <option value="T-Shirt">T-Shirt</option>
+          <option value="Pants">Pants</option>
+          <option value="Jacket">Jacket</option>
+          <option value="Shoes">Shoes</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Name / Description</label>
+        <input class="form-input" id="item-name" placeholder="e.g. Slim Oxford, Linen Shirt...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pick Color</label>
+        <div class="color-grid" id="color-grid"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+          <div id="selected-color-preview" style="width:22px;height:22px;border-radius:5px;background:var(--bg4);border:1px solid var(--border2)"></div>
+          <span style="font-size:12px;color:var(--text3)" id="selected-color-name">Choose a color above</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Photo (optional)</label>
+        <div class="photo-upload" onclick="document.getElementById('photo-input').click()">
+          <p>📷 Click to upload photo</p>
+          <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+        </div>
+        <img id="photo-preview" class="photo-preview" style="display:none">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveItem()">Add to Wardrobe</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+const COLORS = {
+  Neutrals:[
+    {name:'White',hex:'#f5f5f5'},{name:'Cream',hex:'#f0e8d0'},{name:'Beige',hex:'#d4c4a0'},
+    {name:'Sand',hex:'#c8b080'},{name:'Light Gray',hex:'#c0bdb8'},{name:'Gray',hex:'#8a8680'},
+    {name:'Charcoal',hex:'#4a4642'},{name:'Near Black',hex:'#2a2520'}
+  ],
+  Blues:[
+    {name:'Light Blue',hex:'#7ab4d8'},{name:'Sky',hex:'#5090b8'},{name:'Blue',hex:'#3a6ea0'},
+    {name:'Navy Blue',hex:'#2a4878'},{name:'Navy',hex:'#1a2e50'}
+  ],
+  Greens:[
+    {name:'Sage',hex:'#90b090'},{name:'Olive',hex:'#6a7a3a'},{name:'Forest',hex:'#3a5a30'},
+    {name:'Teal',hex:'#2a7a78'},{name:'Dark Green',hex:'#1a4228'}
+  ],
+  Earths:[
+    {name:'Tan',hex:'#c8a870'},{name:'Camel',hex:'#b08040'},{name:'Khaki',hex:'#a09050'},
+    {name:'Brown',hex:'#7a5030'},{name:'Dark Brown',hex:'#4a2c18'}
+  ],
+  Warms:[
+    {name:'Yellow',hex:'#d4a020'},{name:'Terracotta',hex:'#b85030'},{name:'Rust',hex:'#a04020'},
+    {name:'Salmon',hex:'#d08070'},{name:'Orange',hex:'#c06020'}
+  ],
+  Reds:[
+    {name:'Pink',hex:'#d890a0'},{name:'Red',hex:'#b82828'},{name:'Burgundy',hex:'#8a1828'},
+    {name:'Dark Red',hex:'#6a1018'},{name:'Wine',hex:'#5a0e18'}
+  ]
+};
+
+const CAT_ICONS = {Shirt:'👕',Jacket:'🧥','T-Shirt':'👚',Pants:'👖',Shoes:'👟'};
+
+let wardrobe = JSON.parse(localStorage.getItem('veste_wardrobe')||'[]');
+let outfits = JSON.parse(localStorage.getItem('veste_outfits')||'[]');
+let currentPage = 'wardrobe';
+let currentCat = 'All';
+let selectedColor = null;
+let photoData = null;
+let builderSelection = {Shirt:null,'T-Shirt':null,Pants:null,Jacket:null,Shoes:null};
+let builderName = '';
+let toast_timer = null;
+
+function save(){
+  localStorage.setItem('veste_wardrobe',JSON.stringify(wardrobe));
+  localStorage.setItem('veste_outfits',JSON.stringify(outfits));
+}
+
+// ============ NAV ============
+function switchPage(page){
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-'+page).classList.add('active');
+  renderSidebarCats();
+  renderMain();
+}
+
+function renderSidebarCats(){
+  const el = document.getElementById('sidebar-cats');
+  if(currentPage!=='wardrobe'){el.innerHTML='';return;}
+  const cats = ['All','Shirt','T-Shirt','Pants','Jacket','Shoes'];
+  el.innerHTML = cats.map(c=>{
+    const count = c==='All'?wardrobe.length:wardrobe.filter(i=>i.category===c).length;
+    return `<div class="cat-btn ${currentCat===c?'active':''}" onclick="setCat('${c}')">
+      <span>${c==='All'?'🗂️':CAT_ICONS[c]}</span>
+      <span>${c}</span>
+      <span style="margin-left:auto;font-size:10px;color:var(--text3)">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+function setCat(c){currentCat=c;renderSidebarCats();renderMain();}
+
+function updateBadges(){
+  document.getElementById('badge-wardrobe').textContent=wardrobe.length;
+  document.getElementById('badge-builder').textContent=outfits.length;
+}
+
+// ============ MAIN RENDER ============
+function renderMain(){
+  updateBadges();
+  const el = document.getElementById('main-content');
+  if(currentPage==='wardrobe') el.innerHTML = renderWardrobe();
+  else if(currentPage==='builder') el.innerHTML = renderBuilder();
+  else el.innerHTML = renderAdvisor();
+  bindBuilderEvents();
+}
+
+// ============ WARDROBE ============
+function renderWardrobe(){
+  const items = currentCat==='All'?wardrobe:wardrobe.filter(i=>i.category===currentCat);
+  const catLabel = currentCat==='All'?'All Items':currentCat+'s';
+  return `
+    <div class="page-header">
+      <h2>${catLabel}</h2>
+      <p>${items.length} item${items.length!==1?'s':''} in your wardrobe</p>
+    </div>
+    <div class="items-grid">
+      ${items.length===0?`<div class="empty-state" style="grid-column:1/-1">
+        <div class="big-icon">👔</div>
+        <h3>No items yet</h3>
+        <p>Click "+ ADD ITEM" to start building your wardrobe</p>
+      </div>`:''}
+      ${items.map(item=>`
+        <div class="item-card" id="icard-${item.id}">
+          ${item.photo?`<img class="item-img" src="${item.photo}" alt="${item.name}">`
+            :`<div class="item-img-placeholder">${CAT_ICONS[item.category]||'👔'}</div>`}
+          <div class="item-info">
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">
+              <span class="item-color-dot" style="background:${item.colorHex}"></span>
+              ${item.colorName} · ${item.category}
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn del-btn" onclick="deleteItem('${item.id}')">✕</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function deleteItem(id){
+  if(!confirm('Remove this item from your wardrobe?')) return;
+  wardrobe = wardrobe.filter(i=>i.id!==id);
+  outfits = outfits.map(o=>({...o,items:o.items.filter(i=>i.id!==id)}));
+  save();renderSidebarCats();renderMain();showToast('Item removed');
+}
+
+// ============ ADD MODAL ============
+function buildColorGrid(){
+  const el = document.getElementById('color-grid');
+  el.innerHTML = Object.entries(COLORS).map(([group,colors])=>`
+    <div class="color-group-label">${group}</div>
+    ${colors.map(c=>`<div class="color-swatch" style="background:${c.hex}" title="${c.name}"
+      onclick="selectColor('${c.hex}','${c.name}',this)"></div>`).join('')}
+  `).join('');
+}
+
+function selectColor(hex,name,el){
+  document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedColor={hex,name};
+  document.getElementById('selected-color-preview').style.background=hex;
+  document.getElementById('selected-color-name').textContent=name;
+}
+
+function handlePhoto(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{photoData=ev.target.result;const img=document.getElementById('photo-preview');img.src=photoData;img.style.display='block';};
+  r.readAsDataURL(file);
+}
+
+function openAddModal(){
+  document.getElementById('modal-title').textContent='Add to Wardrobe';
+  document.getElementById('item-name').value='';
+  document.getElementById('item-category').value='Shirt';
+  document.getElementById('photo-preview').style.display='none';
+  document.getElementById('selected-color-preview').style.background='var(--bg4)';
+  document.getElementById('selected-color-name').textContent='Choose a color above';
+  selectedColor=null;photoData=null;
+  document.getElementById('modal').style.display='flex';
+  buildColorGrid();
+}
+
+function closeModal(){document.getElementById('modal').style.display='none';}
+function handleOverlayClick(e){if(e.target===document.getElementById('modal'))closeModal();}
+
+function saveItem(){
+  const name=document.getElementById('item-name').value.trim();
+  if(!name){alert('Please enter a name for this item.');return;}
+  if(!selectedColor){alert('Please select a color.');return;}
+  wardrobe.push({
+    id:'item_'+Date.now(),
+    name,category:document.getElementById('item-category').value,
+    colorHex:selectedColor.hex,colorName:selectedColor.name,
+    photo:photoData||null
+  });
+  save();closeModal();renderSidebarCats();renderMain();showToast('Item added to wardrobe!');
+}
+
+// ============ BUILDER ============
+function renderBuilder(){
+  const cats=['Shirt','T-Shirt','Pants','Jacket','Shoes'];
+  const hasSel = Object.values(builderSelection).some(v=>v!==null);
+  return `
+    <div class="page-header">
+      <h2>Outfit Builder</h2>
+      <p>Select items from each category to create outfit sets</p>
+    </div>
+    <div style="display:flex;border-top:1px solid var(--border);height:calc(100% - 90px)">
+      <div style="flex:1;overflow-y:auto;padding:24px 28px 24px 36px">
+        ${cats.map(cat=>{
+          const items=wardrobe.filter(i=>i.category===cat);
+          if(items.length===0)return`<div class="builder-section">
+            <div class="section-title">${CAT_ICONS[cat]||'👔'} ${cat}s</div>
+            <p style="font-size:12px;color:var(--text3)">No ${cat}s in wardrobe yet</p>
+          </div>`;
+          return`<div class="builder-section">
+            <div class="section-title">${CAT_ICONS[cat]||'👔'} ${cat}s</div>
+            <div class="mini-grid">
+              ${items.map(item=>`
+                <div class="mini-card ${builderSelection[cat]&&builderSelection[cat].id===item.id?'selected':''}"
+                  onclick="toggleBuilderItem('${cat}','${item.id}')">
+                  ${item.photo?`<img style="width:100%;height:100px;object-fit:cover" src="${item.photo}">`
+                    :`<div class="mini-img">${CAT_ICONS[item.category]}</div>`}
+                  <div class="mini-info">
+                    <div class="mini-name">${item.name}</div>
+                    <div class="mini-meta"><span class="item-color-dot" style="background:${item.colorHex}"></span>${item.colorName}</div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+        }).join('')}
+        <div class="builder-section" style="margin-top:8px">
+          <div class="section-title">Saved Sets</div>
+          ${outfits.length===0?`<p class="no-sets">No outfits saved yet. Select items above and save your first set!</p>`:''}
+          ${outfits.map(o=>`
+            <div class="set-card">
+              <div class="set-header">
+                <span style="font-size:20px">✨</span>
+                <span class="set-name">${o.name}</span>
+                <div class="set-tags">${o.items.map(i=>`<span class="tag">${i.category}</span>`).join('')}</div>
+              </div>
+              <div class="set-body">
+                ${o.items.map(i=>`
+                  <div class="set-item-thumb">
+                    ${i.photo?`<img src="${i.photo}" class="set-item-img">`:`<div class="set-item-img">${CAT_ICONS[i.category]}</div>`}
+                    <div class="set-item-label">${i.name}</div>
+                  </div>`).join('')}
+              </div>
+              <div class="set-actions">
+                <button class="set-del" onclick="deleteOutfit('${o.id}')">✕ Remove set</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <!-- RIGHT PANEL -->
+      <div style="width:300px;min-width:300px;background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;padding:22px">
+        <div style="font-family:'Playfair Display',serif;font-size:17px;color:var(--text);margin-bottom:4px">Current Set</div>
+        <p style="font-size:11px;color:var(--text3);margin-bottom:16px">Click items on the left to compose</p>
+        ${cats.map(cat=>`
+          <div class="outfit-slot ${builderSelection[cat]?'filled':''}">
+            <span class="slot-icon">${CAT_ICONS[cat]||'👔'}</span>
+            <div class="slot-info">
+              <div class="slot-label">${cat}</div>
+              <div class="slot-value">${builderSelection[cat]?builderSelection[cat].name:'Not selected'}</div>
+            </div>
+            ${builderSelection[cat]?`<button class="slot-remove" onclick="toggleBuilderItem('${cat}','${builderSelection[cat].id}')">✕</button>`:''}
+          </div>`).join('')}
+        <div style="margin-top:16px">
+          <div class="form-label" style="margin-bottom:6px">Set Name</div>
+          <input class="outfit-name-input" id="outfit-name-input" placeholder="e.g. Smart Casual Friday..." value="${builderName}" oninput="builderName=this.value">
+        </div>
+        ${hasSel?`
+        <div style="margin-top:8px;background:var(--bg3);border-radius:var(--radius);padding:12px;margin-bottom:12px">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:8px;letter-spacing:1px;text-transform:uppercase">Color harmony</div>
+          ${getHarmonyNote(Object.values(builderSelection).filter(Boolean))}
+        </div>`:''}
+        <button class="btn-primary" style="width:100%;margin-top:${hasSel?'4':'16'}px" onclick="saveOutfit()" ${!hasSel?'disabled style="opacity:.4;cursor:default"':''}>Save Outfit Set</button>
+        ${hasSel?`<button class="btn-secondary" style="width:100%;margin-top:8px" onclick="clearBuilder()">Clear Selection</button>`:''}
+      </div>
+    </div>`;
+}
+
+function toggleBuilderItem(cat,id){
+  const item = wardrobe.find(i=>i.id===id);
+  if(builderSelection[cat]&&builderSelection[cat].id===id) builderSelection[cat]=null;
+  else builderSelection[cat]=item||null;
+  renderMain();
+}
+
+function clearBuilder(){builderSelection={Shirt:null,'T-Shirt':null,Pants:null,Jacket:null,Shoes:null};builderName='';renderMain();}
+
+function saveOutfit(){
+  const items=Object.values(builderSelection).filter(Boolean);
+  if(items.length===0){showToast('Select at least one item!');return;}
+  const name=(document.getElementById('outfit-name-input').value||'').trim()||'Outfit '+(outfits.length+1);
+  outfits.push({id:'set_'+Date.now(),name,items});
+  save();clearBuilder();showToast('Outfit saved!');
+}
+
+function deleteOutfit(id){
+  outfits=outfits.filter(o=>o.id!==id);save();renderMain();showToast('Set removed');
+}
+
+function bindBuilderEvents(){}
+
+// ============ HARMONY ============
+function getHarmonyNote(items){
+  if(items.length===0)return'';
+  const hexes=items.map(i=>i.colorHex);
+  const note = analyzeHarmony(hexes);
+  return `<div style="font-size:12px;color:var(--text2);line-height:1.5">${note}</div>`;
+}
+
+function hexToHsl(hex){
+  let r=parseInt(hex.slice(1,3),16)/255;
+  let g=parseInt(hex.slice(3,5),16)/255;
+  let b=parseInt(hex.slice(5,7),16)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b);
+  let h,s,l=(max+min)/2;
+  if(max===min){h=s=0;}else{
+    const d=max-min;s=l>.5?d/(2-max-min):d/(max+min);
+    switch(max){case r:h=((g-b)/d+(g<b?6:0))/6;break;case g:h=((b-r)/d+2)/6;break;default:h=((r-g)/d+4)/6;}
+  }
+  return[Math.round(h*360),Math.round(s*100),Math.round(l*100)];
+}
+
+function analyzeHarmony(hexes){
+  const hsls=hexes.map(h=>hexToHsl(h));
+  const sats=hsls.map(h=>h[1]);
+  const lights=hsls.map(h=>h[2]);
+  const hues=hsls.map(h=>h[0]);
+  const avgSat=sats.reduce((a,b)=>a+b,0)/sats.length;
+  const lightContrast=Math.max(...lights)-Math.min(...lights);
+  if(avgSat<15) return'🤍 Neutral palette — clean, minimal, works well for Mediterranean coloring. Add 1 warm accent to pop.';
+  const hueSpread=Math.max(...hues)-Math.min(...hues);
+  if(hueSpread<30) return'🎨 Analogous harmony — tones sit close together for a cohesive, refined look. Great for warm olive skin.';
+  if(lightContrast>40) return'⚡ High contrast — works beautifully with your warm high-contrast complexion! Bold and striking.';
+  if(hexes.some(h=>h.toLowerCase().includes('brown')||hexToHsl(h)[0]<50)) return'🌿 Earth tone combo — naturally flattering for warm Mediterranean coloring. Grounded and sophisticated.';
+  return'✓ Balanced mix — consider anchoring with a neutral base and letting one warm tone lead.';
+}
+
+// ============ COLOR ADVISOR ============
+const COLOR_RULES = [
+  {title:'Best Base Colors',desc:'Warm neutrals create the perfect foundation for your olive skin, allowing your complexion to shine.',
+    palette:[{name:'Camel',hex:'#b08040'},{name:'Warm Beige',hex:'#d4c4a0'},{name:'Sand',hex:'#c8b080'},{name:'Cream',hex:'#f0e8d0'}],
+    harmony:'earth'},
+  {title:'Your Power Colors',desc:'Earthy rich tones create stunning contrast with your dark hair and eyes — high-impact combinations.',
+    palette:[{name:'Terracotta',hex:'#b85030'},{name:'Rust',hex:'#a04020'},{name:'Burnt Orange',hex:'#c06020'},{name:'Wine',hex:'#5a0e18'}],
+    harmony:'contrast'},
+  {title:'Sophisticated Neutrals',desc:'Charcoal and olive browns complement warm undertones and add depth without overwhelming.',
+    palette:[{name:'Charcoal',hex:'#4a4642'},{name:'Dark Brown',hex:'#4a2c18'},{name:'Near Black',hex:'#2a2520'},{name:'Olive',hex:'#6a7a3a'}],
+    harmony:'neutral'},
+  {title:'Cool Blues to Try',desc:'Navy and deep blues create beautiful contrast with warm skin — stick to deeper shades for best results.',
+    palette:[{name:'Navy',hex:'#1a2e50'},{name:'Navy Blue',hex:'#2a4878'},{name:'Forest',hex:'#3a5a30'},{name:'Dark Teal',hex:'#2a7a78'}],
+    harmony:'contrast'},
+  {title:'Avoid These',desc:'Bright neons, pastel pinks, and very pale yellows can wash out warm-olive coloring. Use sparingly if at all.',
+    palette:[{name:'Pale Yellow',hex:'#f5e898'},{name:'Baby Pink',hex:'#f5c0cc'},{name:'Mint',hex:'#b0e0cc'},{name:'Light Gray',hex:'#c0bdb8'}],
+    harmony:'neutral'},
+  {title:'Monochromatic Power',desc:'Head-to-toe in a single warm tone creates sophisticated, elongated looks — hugely flattering on your build.',
+    palette:[{name:'Camel',hex:'#b08040'},{name:'Tan',hex:'#c8a870'},{name:'Dark Brown',hex:'#4a2c18'},{name:'Brown',hex:'#7a5030'}],
+    harmony:'monochrome'},
+];
+
+function renderAdvisor(){
+  const items=wardrobe.filter(i=>i.colorHex);
+  const cats=['All','Shirt','T-Shirt','Pants','Jacket','Shoes'];
+  return`
+  <div class="page-header">
+    <h2>Color Advisor</h2>
+    <p>Color combinations tailored for your warm Mediterranean profile</p>
+  </div>
+  <div class="advisor-layout">
+    <div class="advisor-intro">
+      <h3>Your Color Profile</h3>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:10px">Based on warm medium-olive skin, dark brown/black hair, dark brown eyes — high contrast warm coloring</p>
+      <div class="profile-chips">
+        <div class="chip"><div class="swatch" style="background:#c8956c;width:14px;height:14px;border-radius:50%"></div>Warm undertones</div>
+        <div class="chip"><div class="swatch" style="background:#2c1a0e;width:14px;height:14px;border-radius:50%"></div>High contrast</div>
+        <div class="chip">🌿 Earth tones ✓</div>
+        <div class="chip">🔥 Warm accents ✓</div>
+        <div class="chip">⚡ Bold contrast ✓</div>
+      </div>
+    </div>
+    <div style="margin-bottom:24px">
+      <h3 style="font-family:'Playfair Display',serif;font-size:20px;color:var(--text);margin-bottom:14px">Color Guide Rules</h3>
+      <div class="rules-grid">
+        ${COLOR_RULES.map(r=>`
+          <div class="rule-card">
+            <div class="rule-title">${r.title}</div>
+            <div class="rule-desc">${r.desc}</div>
+            <div class="color-palette">
+              ${r.palette.map(c=>`<div class="palette-chip"><div class="palette-dot" style="background:${c.hex}"></div>${c.name}</div>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="suggestion-section">
+      <h3>Outfit Suggestions from Your Wardrobe</h3>
+      <p>Combinations generated from items you own — filtered by color harmony principles for your profile</p>
+      ${renderOutfitSuggestions(items)}
+    </div>
+  </div>`;
+}
+
+function renderOutfitSuggestions(items){
+  if(items.length<2) return`<div class="empty-state" style="padding:40px 0">
+    <div class="big-icon">👔</div>
+    <h3>Add more items to your wardrobe</h3>
+    <p>You need at least 2 items to generate outfit suggestions</p>
+  </div>`;
+
+  // Generate permutations: tops (shirt/tshirt) + bottoms (pants) + optionals
+  const tops=items.filter(i=>i.category==='Shirt'||i.category==='T-Shirt');
+  const bottoms=items.filter(i=>i.category==='Pants');
+  const outers=items.filter(i=>i.category==='Jacket');
+  const footwear=items.filter(i=>i.category==='Shoes');
+
+  let combos=[];
+
+  if(tops.length>0&&bottoms.length>0){
+    for(const t of tops){
+      for(const b of bottoms){
+        const base=[t,b];
+        combos.push({items:base,score:scoreCombo(base)});
+        for(const s of footwear){
+          const c=[t,b,s];combos.push({items:c,score:scoreCombo(c)});
+          for(const o of outers){const c2=[t,b,s,o];combos.push({items:c2,score:scoreCombo(c2)});}
+        }
+        for(const o of outers){const c=[t,b,o];combos.push({items:c,score:scoreCombo(c)});}
+      }
+    }
+  }
+
+  // deduplicate by sorted IDs
+  const seen=new Set();
+  combos=combos.filter(c=>{
+    const key=c.items.map(i=>i.id).sort().join(',');
+    if(seen.has(key))return false;seen.add(key);return true;
+  });
+  combos.sort((a,b)=>b.score.val-a.score.val);
+  const top=combos.slice(0,12);
+
+  if(top.length===0)return`<div class="empty-state" style="padding:30px 0">
+    <h3>No combinations yet</h3>
+    <p>Add tops and pants to generate outfit suggestions</p>
+  </div>`;
+
+  const harmonyBadge=(h)=>{
+    const map={analogous:'Analogous',contrast:'High Contrast',neutral:'Neutral',earth:'Earth Tones',monochrome:'Monochrome'};
+    return`<span class="harmony-badge harmony-${h}">${map[h]||h}</span>`;
+  };
+
+  return`<div class="suggestion-grid">
+    ${top.map((c,idx)=>`
+      <div class="suggestion-card">
+        ${harmonyBadge(c.score.type)}
+        <div class="suggestion-label">Option ${idx+1}</div>
+        <div class="suggestion-combo">
+          ${c.items.map(i=>`<div class="combo-item">
+            <div class="combo-dot" style="background:${i.colorHex}"></div>
+            <div><div class="combo-name">${i.name}</div><div class="combo-type">${i.category}</div></div>
+          </div>`).join('')}
+        </div>
+        <div class="suggestion-note">${c.score.note}</div>
+      </div>`).join('')}
+  </div>
+  <p style="font-size:11px;color:var(--text3);margin-top:16px">${combos.length} total combinations found from your wardrobe items</p>`;
+}
+
+function scoreCombo(items){
+  const hsls=items.map(i=>hexToHsl(i.colorHex));
+  const hues=hsls.map(h=>h[0]);
+  const sats=hsls.map(h=>h[1]);
+  const lights=hsls.map(h=>h[2]);
+  const avgSat=sats.reduce((a,b)=>a+b,0)/sats.length;
+  const hueSpread=Math.max(...hues)-Math.min(...hues);
+  const lightSpread=Math.max(...lights)-Math.min(...lights);
+  // Check for earth/warm tones (hue 0-60)
+  const warmCount=hues.filter(h=>h<60||h>330).length;
+  const darkCount=lights.filter(l=>l<40).length;
+
+  if(avgSat<18){
+    return{val:80,type:'neutral',note:'Clean neutral palette — effortlessly minimal and very wearable for any occasion.'};
+  }
+  if(warmCount>=items.length-1&&avgSat>20){
+    return{val:95,type:'earth',note:'Earth tones are your strongest zone — rich, warm, and exceptionally flattering against olive skin and dark features.'};
+  }
+  if(lightSpread>45&&darkCount>0){
+    return{val:92,type:'contrast',note:'High contrast plays to your natural coloring — dark hair and eyes make this combination dramatic and polished.'};
+  }
+  if(hueSpread<25){
+    return{val:85,type:'analogous',note:'Analogous tones create a refined, intentional look. Subtle and sophisticated — great for professional settings.'};
+  }
+  if(warmCount>0&&darkCount>0){
+    return{val:78,type:'earth',note:'Warm-dark pairing works well with Mediterranean coloring. Grounded and confident.'};
+  }
+  return{val:65,type:'neutral',note:'Wearable combination — consider adding one warm accent tone to better complement your profile.'};
+}
+
+// ============ TOAST ============
+function showToast(msg){
+  const existing=document.querySelector('.toast');if(existing)existing.remove();
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);clearTimeout(toast_timer);
+  toast_timer=setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300);},2500);
+}
+
+// ============ INIT ============
+switchPage('wardrobe');
+</script>
+</body>
+</html>
